@@ -1,0 +1,405 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Company {
+  id         Int      @id @unique @default(autoincrement())
+  name       String
+  email      String   @unique
+  phone      String
+  address    String
+  city       String
+  state      String
+  zip_code   String
+  country    String
+  cnpj       String   @unique
+  ie         String?  @unique
+  is_active  status   @default(ACTIVE)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  //Relacionamentos 
+  users         User[]
+  clients       Client[]
+  projects      Project[]
+  finances      Finance[]
+  notifications Notification[]
+  suppliers     Supplier[]
+  budgets       Budget[]
+  documents     Document[]
+  team          Team[]
+  teamMembers   TeamMember[]
+  //calculation   Calculation[]
+  budget_items  budget_item[]
+  tasks         Task[]
+
+  @@map("company")
+}
+
+model User {
+  id              Int            @id @unique @default(autoincrement())
+  company_id      Int
+  first_name      String
+  last_name       String
+  email           String         @unique
+  password        String
+  role            user_role
+  phone           String
+  address         String
+  city            String
+  state           String
+  zip_code        String
+  country         String
+  document_number String
+  crea            String         @unique
+  is_active       status         @default(ACTIVE)
+  created_at      DateTime       @default(now())
+  updated_at      DateTime       @updatedAt
+  //Relacionamentos 
+  company         Company        @relation(fields: [company_id], references: [id], onDelete: Cascade, map: "user_company_id_fkey_user")
+  tasks           Task[] // Opposite relation for assigned tasks
+  documents       Document[] // Opposite relation for documents
+  notifications   Notification[] // Opposite relation for notifications
+
+  @@map("user")
+}
+
+model TeamMember {
+  id              Int              @id @unique @default(autoincrement())
+  company_id      Int
+  first_name      String
+  last_name       String
+  role            team_member_role
+  phone           String
+  address         String
+  city            String
+  state           String
+  zip_code        String
+  country         String
+  document_number String
+  crea            String           @unique
+  is_active       status           @default(ACTIVE)
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+  //Relacionamentos 
+  company         Company          @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  Team            Team[]
+
+  @@map("team_member")
+}
+
+model Client {
+  id              Int      @id @unique @default(autoincrement())
+  company_id      Int
+  first_name      String
+  last_name       String
+  phone           String
+  document_number String   @unique
+  address         String
+  city            String
+  state           String
+  zip_code        String
+  country         String
+  notes           String?
+  is_active       status   @default(ACTIVE)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  //Relacionamentos
+
+  company  Company   @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  projects Project[]
+
+  @@map("client")
+}
+
+model Supplier {
+  id               Int               @id @unique @default(autoincrement())
+  company_id       Int
+  name             String
+  email            String            @unique
+  phone            String
+  address          String
+  city             String
+  state            String
+  zip_code         String
+  country          String
+  document_number  String            @unique(map: "Supplier_document_number_Key")
+  cnpj             String            @unique(map: "Supplier_cnpj_Key")
+  notes            String?
+  is_active        status            @default(ACTIVE)
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
+  //Relacionamentos
+  company          Company           @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  projectSuppliers ProjectSupplier[]
+  budget_item      budget_item[]
+  //calculation      Calculation[]
+
+  @@map("supplier")
+}
+
+model Project {
+  id               Int               @id @unique @default(autoincrement())
+  company_id       Int
+  client_id        Int
+  name             String
+  description      String?
+  start_date       DateTime
+  end_date         DateTime?
+  status           project_status    @default(PLANNED)
+  budget           Float?
+  is_active        status            @default(ACTIVE)
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
+  //Relacionamentos
+  company          Company           @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  client           Client            @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  tasks            Task[]
+  finances         Finance[]
+  notifications    Notification[]
+  projectSuppliers ProjectSupplier[]
+  documents        Document[]
+  //calculation      Calculation[]
+  team             Team[]
+  budgets          Budget[]
+
+  @@map("project")
+}
+
+model ProjectSupplier {
+  id          Int      @id @unique @default(autoincrement())
+  project_id  Int
+  supplier_id Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  //Relacionamentos
+  project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  supplier    Supplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@map("project_supplier")
+}
+
+model Task {
+  id          Int         @id @unique @default(autoincrement())
+  company_id  Int
+  project_id  Int
+  title       String
+  assigned_to Int?
+  status      task_status @default(PENDING)
+  due_date    DateTime
+  created_at  DateTime    @default(now())
+  updated_at  DateTime    @updatedAt
+  //Relacionamentos
+  company     Company     @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  project     Project     @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [assigned_to], references: [id], onDelete: SetNull)
+
+  @@map("task")
+}
+
+model Team {
+  id         Int          @id @unique @default(autoincrement())
+  company_id Int
+  project_id Int
+  name       String
+  function   String
+  status     status       @default(ACTIVE)
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+  //Relacionamentos
+  company    Company      @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  project    Project      @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  teamMember TeamMember[]
+
+  @@map("team")
+}
+
+model Finance {
+  id            Int            @id @unique @default(autoincrement())
+  company_id    Int
+  project_id    Int
+  type          finance_type
+  value         Float
+  due_date      DateTime
+  status        finance_status @default(PENDENTE)
+  description   String?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  //Relacionamentos
+  company       Company        @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  project       Project        @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@map("finance")
+}
+
+model Budget {
+  id           Int           @id @unique @default(autoincrement())
+  company_id   Int
+  project_id   Int
+  name         String
+  description  String?
+  total_value  Float
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+  //Relacionamentos
+  company      Company       @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  project      Project       @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  budget_items budget_item[]
+
+  @@map("budget")
+}
+
+model budget_item {
+  id          Int      @id @unique @default(autoincrement())
+  company_id  Int
+  budget_id   Int
+  supplier_id Int
+  description String
+  quantity    Int
+  unit_price  Float
+  total_price Float
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  //Relacionamentos
+  company     Company  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  budget      Budget   @relation(fields: [budget_id], references: [id], onDelete: Cascade)
+  supplier    Supplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@map("budget_item")
+}
+
+// model Calculation {
+//   id             Int       @id @default(autoincrement())
+//   metragem       Float
+//   type           wall_type
+//   bricks         Int
+//   cement         Float
+//   sand           Float
+//   estimated_cost Float
+//   projectId      Int
+//   supplierId     Int
+//   companyId      Int
+//   created_at     DateTime  @default(now())
+//   updated_at     DateTime
+//   //Relacionamentos:
+//   project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+//   supplier       Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+//   company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@map("calculation")
+// }
+
+model Document {
+  id          Int      @id @unique @default(autoincrement())
+  company_id  Int
+  user_id     Int
+  project_id  Int
+  title       String
+  file_path   String
+  upload_date DateTime @default(now())
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  //Relacionamentos
+  project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  company     Company  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@map("document")
+}
+
+model Notification {
+  id         Int                 @id @unique @default(autoincrement())
+  company_id Int
+  user_id    Int
+  project_id Int
+  finance_id Int
+  type       notification_type
+  message    String
+  status     notification_status @default(PENDENTE)
+  created_at DateTime            @default(now())
+  updated_at DateTime            @updatedAt
+  //Relacionamentos
+  company    Company             @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  project    Project             @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  finance    Finance             @relation(fields: [finance_id], references: [id], onDelete: Cascade)
+
+  @@map("notification")
+}
+
+enum user_role {
+  ENGENHEIRO
+  ARQUITETO
+  ADMIN
+  FINANCEIRO
+  COMPRAS
+}
+
+enum team_member_role {
+  TECNICO
+  PEDREIRO
+  CARPINTEIRO
+  ELETRICISTA
+  ENCANADOR
+  SERVENTE
+}
+
+enum status {
+  ACTIVE
+  INACTIVE
+}
+
+enum finance_type {
+  RECEITA
+  DESPESA
+}
+
+enum finance_status {
+  PENDENTE
+  PAGO
+  ATRASADO
+}
+
+enum notification_type {
+  TAREFA
+  FINANCEIRO
+  DOCUMENTO
+  SISTEMA
+}
+
+enum notification_status {
+  PENDENTE
+  ENVIADO
+}
+
+enum wall_type {
+  TIJOLO_EM_PE
+  TIJOLO_DEITADO
+  BLOCO_CONCRETO
+}
+
+enum task_status {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum project_status {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  ON_HOLD
+}
